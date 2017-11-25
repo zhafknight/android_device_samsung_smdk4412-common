@@ -80,6 +80,10 @@ PRODUCT_PACKAGES += \
 
 $(call soong_config_set_bool,frameworks_av,use_aosp_audio_effects_config,true)
 
+# Stylus gestures
+PRODUCT_PACKAGES += \
+    com.lineageos.keyhandler
+
 # Sensors
 PRODUCT_PACKAGES += \
     com.android.hardware.sensors.mainline
