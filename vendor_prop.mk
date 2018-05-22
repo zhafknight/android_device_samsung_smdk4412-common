@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
+# ART
+PRODUCT_PRODUCT_PROPERTIES += \
+    dalvik.vm.background-dex2oat-cpu-set=0,1 \
+    dalvik.vm.background-dex2oat-threads=2
+
 # Audio
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.audio.mainline.card.p4note.bits=16 \
