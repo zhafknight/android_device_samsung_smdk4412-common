@@ -21,6 +21,8 @@ PRODUCT_SOONG_NAMESPACES += \
 $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)/include)
 
 # Overlays
+DEVICE_PACKAGE_OVERLAYS += $(SMDK4412_PATH)/overlay
+
 PRODUCT_PACKAGES += \
     FrameworkResOverlay \
     SettingsOverlay
