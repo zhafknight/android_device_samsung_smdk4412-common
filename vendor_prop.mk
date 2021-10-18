@@ -70,6 +70,10 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.soc.manufacturer=Samsung \
     ro.soc.model=Exynos4412
 
+# Services
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.config.max_starting_bg=4
+
 # Storage
 PRODUCT_VENDOR_PROPERTIES += \
     ro.crypto.volume.metadata.encryption=adiantum
