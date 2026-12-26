@@ -1,0 +1,5 @@
+service vendor.radio-hal-aidl /vendor/bin/hw/android.hardware.radio.service-aidl.xmm6262
+    class hal
+    user radio
+    group radio cache inet misc audio log readproc wakelock usb
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW

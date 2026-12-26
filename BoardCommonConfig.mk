@@ -54,6 +54,9 @@ BOARD_MESA3D_MESON_ARGS += \
     -Dmesa-clc=system \
     -Dspirv-tools=disabled
 
+# RIL
+ENABLE_VENDOR_RIL_SERVICE := true
+
 # Wi-Fi
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_HOSTAPD_DRIVER := NL80211
