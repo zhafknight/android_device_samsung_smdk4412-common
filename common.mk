@@ -20,5 +20,9 @@ PRODUCT_SOONG_NAMESPACES += \
 
 $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)/include)
 
+# Rootdir
+PRODUCT_PACKAGES += \
+    ueventd.smdk4412.rc
+
 # Properties
 include $(SMDK4412_PATH)/vendor_prop.mk
