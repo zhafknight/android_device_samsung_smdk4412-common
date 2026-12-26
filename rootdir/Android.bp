@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 prebuilt_etc {
+    name: "init.smdk4412.usb.rc",
+    src: "init.smdk4412.usb.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.recovery.smdk4412.usb.rc",
+    src: "init.recovery.smdk4412.usb.rc",
+    sub_dir: "init",
+    recovery: true,
+}
+
+prebuilt_etc {
     name: "ueventd.smdk4412.rc",
     src: "ueventd.rc",
     filename_from_src: true,

@@ -22,6 +22,8 @@ $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)
 
 # Rootdir
 PRODUCT_PACKAGES += \
+    init.smdk4412.usb.rc \
+    init.recovery.smdk4412.usb.rc \
     ueventd.smdk4412.rc
 
 # Properties
