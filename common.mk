@@ -79,6 +79,14 @@ PRODUCT_PACKAGES += \
     init.recovery.smdk4412.usb.rc \
     ueventd.smdk4412.rc
 
+# Tools
+
+PRODUCT_PACKAGES_DEBUG += \
+    tinycap2 \
+    tinymix2 \
+    tinypcminfo2 \
+    tinyplay2
+
 # Firmware
 PRODUCT_COPY_FILES += \
     $(SMDK4412_FW)/s5p-mfc.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc.fw
