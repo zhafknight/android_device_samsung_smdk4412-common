@@ -11,8 +11,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.hwc.drm.max_planes=3 \
     ro.vendor.hwc.drm.min_layer_width=128 \
+    ro.vendor.hwc.drm.video_status=/sys/devices/platform/soc/13400000.codec/power/runtime_status \
     vendor.hwc.drm.max_line_layers=2 \
-    vendor.hwc.drm.scale_with_gpu=1
+    vendor.hwc.drm.scale_with_gpu=1 \
+    vendor.hwc.drm.video_converter=/dev/video4
 
 # SoC
 PRODUCT_VENDOR_PROPERTIES += \
