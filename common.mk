@@ -20,6 +20,10 @@ PRODUCT_SOONG_NAMESPACES += \
 
 $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)/include)
 
+# Overlays
+PRODUCT_PACKAGES += \
+    FrameworkResOverlay
+
 # Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
 PRODUCT_PACKAGES += \
     com.android.hardware.graphics.allocator.gm \

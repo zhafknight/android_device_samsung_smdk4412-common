@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FIMD cannot scale: a zooming wallpaper is re-rendered by the GPU every frame -->
+    <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
+</resources>
