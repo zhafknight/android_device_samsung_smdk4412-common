@@ -32,6 +32,10 @@ PRODUCT_PACKAGES += \
 
 $(call soong_config_set,gralloc_gbm_mesa,RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL,$(RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL))
 
+# Webview GLES2 patches
+PRODUCT_PACKAGES += \
+    smdk4412_webview_gles2_h264
+
 # SurfaceFlinger
 PRODUCT_VENDOR_PROPERTIES += \
     ro.surface_flinger.enable_frame_rate_override=false \
