@@ -45,5 +45,14 @@ BOARD_FLASH_BLOCK_SIZE := 4096
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_USERIMAGES_USE_EXT4 := true
 
+# Graphics (Mesa Lima + GBM)
+BOARD_MESA3D_USES_MESON_BUILD := true
+BOARD_MESA3D_BUILD_LIBGBM := true
+BOARD_MESA3D_GALLIUM_DRIVERS := lima
+BOARD_MESA3D_MESON_ARGS += \
+    -Dprecomp-compiler=system \
+    -Dmesa-clc=system \
+    -Dspirv-tools=disabled
+
 # VINTF
 DEVICE_MANIFEST_FILE := $(SMDK4412_PATH)/manifest.xml

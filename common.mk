@@ -24,6 +24,10 @@ $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)
 PRODUCT_PACKAGES += \
     com.android.hardware.graphics.allocator.gm \
     android.hardware.graphics.allocator-service.gm \
+    com.android.hardware.graphics.composer.drm_hwcomposer_upstream \
+    mesa3d \
+    dri_gbm \
+    libgbm_mesa \
     mapper.gm
 
 $(call soong_config_set,gralloc_gbm_mesa,RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL,$(RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL))
