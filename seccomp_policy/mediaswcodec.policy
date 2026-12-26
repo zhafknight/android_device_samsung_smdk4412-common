@@ -1,0 +1,6 @@
+flock: 1
+getcwd: 1
+mkdirat: 1
+sched_getaffinity: 1
+sched_setaffinity: 1
+statfs64: 1

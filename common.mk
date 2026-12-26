@@ -45,7 +45,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Media (V4L2 Codec2 for S5P-MFC v5.1)
 PRODUCT_PACKAGES += \
     android.hardware.media.c2-service-v4l2 \
-    libc2plugin_store.vendor
+    libc2plugin_store.vendor \
+    android.hardware.media.c2-extended-seccomp_policy \
+    mediaextractor.policy.vendor \
+    mediaswcodec.policy.vendor
 
 PRODUCT_COPY_FILES += \
     $(SMDK4412_PATH)/configs/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml

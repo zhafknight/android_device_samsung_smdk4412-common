@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0
+
+prebuilt_etc {
+    name: "android.hardware.media.c2-extended-seccomp_policy",
+    src: "android.hardware.media.c2-extended-seccomp_policy",
+    sub_dir: "seccomp_policy",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "mediaextractor.policy.vendor",
+    src: "mediaextractor.policy",
+    filename_from_src: true,
+    sub_dir: "seccomp_policy",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "mediaswcodec.policy.vendor",
+    src: "mediaswcodec.policy",
+    filename_from_src: true,
+    sub_dir: "seccomp_policy",
+    vendor: true,
+}
