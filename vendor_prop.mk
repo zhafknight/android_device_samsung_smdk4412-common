@@ -61,6 +61,10 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.soc.manufacturer=Samsung \
     ro.soc.model=Exynos4412
 
+# Storage
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.crypto.volume.metadata.encryption=adiantum
+
 # USB
 ifeq ($(TARGET_BUILD_VARIANT),userdebug)
 PRODUCT_PRODUCT_PROPERTIES += \
