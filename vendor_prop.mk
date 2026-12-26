@@ -16,6 +16,12 @@ PRODUCT_VENDOR_PROPERTIES += \
     vendor.hwc.drm.scale_with_gpu=1 \
     vendor.hwc.drm.video_converter=/dev/video4
 
+# Logging
+PRODUCT_VENDOR_PROPERTIES += \
+    log.tag.drmhwc=W \
+    log.tag.libgralloc_gm=W \
+    log.tag.mapper.gm=W
+
 # SoC
 PRODUCT_VENDOR_PROPERTIES += \
     ro.soc.manufacturer=Samsung \
