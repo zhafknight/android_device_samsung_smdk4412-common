@@ -128,6 +128,8 @@ PRODUCT_PACKAGES += \
     ueventd.smdk4412.rc
 
 # Tools
+PRODUCT_PACKAGES += \
+    toolbox_vendor
 
 PRODUCT_PACKAGES_DEBUG += \
     tinycap2 \
