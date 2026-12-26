@@ -20,6 +20,14 @@ PRODUCT_SOONG_NAMESPACES += \
 
 $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)/include)
 
+# Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
+PRODUCT_PACKAGES += \
+    com.android.hardware.graphics.allocator.gm \
+    android.hardware.graphics.allocator-service.gm \
+    mapper.gm
+
+$(call soong_config_set,gralloc_gbm_mesa,RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL,$(RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL))
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \

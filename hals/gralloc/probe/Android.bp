@@ -1,0 +1,6 @@
+cc_binary {
+    name: "gralloc_probe",
+    srcs: ["gralloc_probe.cpp"],
+    shared_libs: ["libui", "libutils", "liblog"],
+    cflags: ["-Wall", "-Werror"],
+}
