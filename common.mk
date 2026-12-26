@@ -42,6 +42,14 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.surface_flinger.running_without_sync_framework=false \
     ro.surface_flinger.has_HDR_display=false
 
+# Media (V4L2 Codec2 for S5P-MFC v5.1)
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2-service-v4l2 \
+    libc2plugin_store.vendor
+
+PRODUCT_COPY_FILES += \
+    $(SMDK4412_PATH)/configs/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \

@@ -7,6 +7,18 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.launcher.depth.overview=0 \
     ro.launcher.depth.widget=0
 
+# Codec2
+PRODUCT_VENDOR_PROPERTIES += \
+    debug.stagefright.c2-poolmask=0xf50000 \
+    debug.stagefright.c2inputsurface=-1 \
+    media.c2.hal.selection=aidl \
+    ro.vendor.v4l2_codec2.decode_concurrent_instances=4 \
+    ro.vendor.v4l2_codec2.decoder.supported.h263=true \
+    ro.vendor.v4l2_codec2.decoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.decoder.supported.mpeg4=true \
+    ro.vendor.v4l2_codec2.encode_concurrent_instances=4 \
+    ro.vendor.v4l2_codec2.encoder.supported.h264=true
+
 # Graphics
 PRODUCT_VENDOR_PROPERTIES += \
     debug.hwui.renderer=skiagl \
