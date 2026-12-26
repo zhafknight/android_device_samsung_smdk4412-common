@@ -60,7 +60,18 @@ PRODUCT_COPY_FILES += \
 # Audio (Mainline ALSA UCM + Legacy Effects)
 PRODUCT_PACKAGES += \
     com.android.hardware.audio.exynos4 \
-    alsa-ucm-conf-base
+    android.hardware.audio.effect.service-aidl.legacy \
+    alsa-ucm-conf-base \
+    aosp_audio_effects.xml \
+    libbundlewrapper \
+    libreverbwrapper \
+    libvisualizer \
+    libdownmix \
+    libldnhncr \
+    libdynproc \
+    libhapticgenerator
+
+$(call soong_config_set_bool,frameworks_av,use_aosp_audio_effects_config,true)
 
 # Rootdir
 PRODUCT_PACKAGES += \
