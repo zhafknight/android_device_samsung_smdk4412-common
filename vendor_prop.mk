@@ -1,5 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
+# Audio
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.audio.mainline.card.p4note.bits=16 \
+    vendor.audio.mainline.card.p4note.rates=44100,48000 \
+    vendor.audio.mainline.hdmi.passthrough=false
+
 # Blur
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.sys.sf.disable_blurs=1 \

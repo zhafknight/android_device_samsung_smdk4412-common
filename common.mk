@@ -57,6 +57,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(SMDK4412_PATH)/configs/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml
 
+# Audio (Mainline ALSA UCM + Legacy Effects)
+PRODUCT_PACKAGES += \
+    com.android.hardware.audio.exynos4 \
+    alsa-ucm-conf-base
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \
@@ -66,6 +71,10 @@ PRODUCT_PACKAGES += \
 # Firmware
 PRODUCT_COPY_FILES += \
     $(SMDK4412_FW)/s5p-mfc.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc.fw
+
+# Permissions
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.audio.output.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.output.xml
 
 # Properties
 include $(SMDK4412_PATH)/vendor_prop.mk
