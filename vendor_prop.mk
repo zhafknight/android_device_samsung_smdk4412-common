@@ -1,5 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
+# Blur
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.sys.sf.disable_blurs=1 \
+    ro.launcher.blur.appLaunch=0 \
+    ro.launcher.depth.overview=0 \
+    ro.launcher.depth.widget=0
+
 # Graphics
 PRODUCT_VENDOR_PROPERTIES += \
     debug.hwui.renderer=skiagl \
