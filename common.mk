@@ -32,6 +32,16 @@ PRODUCT_PACKAGES += \
 
 $(call soong_config_set,gralloc_gbm_mesa,RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL,$(RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL))
 
+# SurfaceFlinger
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.surface_flinger.enable_frame_rate_override=false \
+    ro.surface_flinger.supports_background_blur=0 \
+    ro.surface_flinger.use_context_priority=true \
+    ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
+    ro.surface_flinger.has_wide_color_display=false \
+    ro.surface_flinger.running_without_sync_framework=false \
+    ro.surface_flinger.has_HDR_display=false
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \
