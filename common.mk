@@ -89,7 +89,8 @@ PRODUCT_PACKAGES += \
 # Wi-Fi
 PRODUCT_PACKAGES += \
     android.hardware.wifi.prebuilt.xml \
-    com.android.hardware.wpa_supplicant
+    com.android.hardware.wpa_supplicant \
+    efs_mac_loader
 
 $(call soong_config_set,hostapd,platform_version,$(PLATFORM_VERSION))
 $(call soong_config_set,wpa_supplicant,platform_version,$(PLATFORM_VERSION))

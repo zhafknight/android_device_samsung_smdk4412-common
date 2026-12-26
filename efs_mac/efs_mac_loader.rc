@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+service vendor.efs_mac_loader /vendor/bin/efs_mac_loader
+    class late_start
+    user root
+    group radio wifi bluetooth system
+    capabilities NET_ADMIN NET_RAW
+    oneshot
+    seclabel u:r:efs_mac_loader:s0
