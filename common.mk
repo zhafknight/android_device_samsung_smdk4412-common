@@ -100,6 +100,13 @@ PRODUCT_PACKAGES += \
     android.hardware.usb-service.basic \
     com.android.hardware.usb.gadget.mainline
 
+# Power
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.pixel-libperfmgr
+
+PRODUCT_COPY_FILES += \
+    $(SMDK4412_PATH)/configs/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \

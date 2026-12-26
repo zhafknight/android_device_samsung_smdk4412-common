@@ -63,5 +63,8 @@ BOARD_HOSTAPD_DRIVER := NL80211
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
+# SELinux
+include device/lineage/sepolicy/libperfmgr/sepolicy.mk
+
 # VINTF
 DEVICE_MANIFEST_FILE := $(SMDK4412_PATH)/manifest.xml
