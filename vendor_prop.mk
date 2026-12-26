@@ -13,6 +13,10 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.launcher.depth.overview=0 \
     ro.launcher.depth.widget=0
 
+# Camera
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.camera=smdk4x12
+
 # Charger
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.charger.enable_suspend=true
