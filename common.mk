@@ -86,6 +86,14 @@ PRODUCT_PACKAGES += \
     android.hardware.bluetooth.prebuilt.xml \
     android.hardware.bluetooth-service.default
 
+# Wi-Fi
+PRODUCT_PACKAGES += \
+    android.hardware.wifi.prebuilt.xml \
+    com.android.hardware.wpa_supplicant
+
+$(call soong_config_set,hostapd,platform_version,$(PLATFORM_VERSION))
+$(call soong_config_set,wpa_supplicant,platform_version,$(PLATFORM_VERSION))
+
 # USB
 PRODUCT_PACKAGES += \
     android.hardware.usb-service.basic \
@@ -114,7 +122,8 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.audio.output.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.output.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
-    frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
+    frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml \
+    frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.direct.xml
 
 # Properties
 include $(SMDK4412_PATH)/vendor_prop.mk
