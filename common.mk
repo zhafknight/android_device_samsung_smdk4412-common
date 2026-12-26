@@ -100,6 +100,11 @@ PRODUCT_PACKAGES += \
     android.hardware.usb-service.basic \
     com.android.hardware.usb.gadget.mainline
 
+# Health
+PRODUCT_PACKAGES += \
+    android.hardware.health-service.example \
+    android.hardware.health-service.example_recovery
+
 # Power
 PRODUCT_PACKAGES += \
     android.hardware.power-service.pixel-libperfmgr
