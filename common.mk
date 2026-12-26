@@ -77,6 +77,10 @@ $(call soong_config_set_bool,frameworks_av,use_aosp_audio_effects_config,true)
 PRODUCT_PACKAGES += \
     com.android.hardware.sensors.mainline
 
+# Vibrator
+PRODUCT_PACKAGES += \
+    com.android.hardware.vibrator.mainline
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \
