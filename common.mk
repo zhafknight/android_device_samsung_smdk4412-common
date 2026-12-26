@@ -48,5 +48,9 @@ PRODUCT_PACKAGES += \
     init.recovery.smdk4412.usb.rc \
     ueventd.smdk4412.rc
 
+# Firmware
+PRODUCT_COPY_FILES += \
+    $(SMDK4412_FW)/s5p-mfc.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc.fw
+
 # Properties
 include $(SMDK4412_PATH)/vendor_prop.mk
