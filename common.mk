@@ -105,6 +105,10 @@ PRODUCT_PACKAGES += \
     android.hardware.health-service.example \
     android.hardware.health-service.example_recovery
 
+# Memtrack
+PRODUCT_PACKAGES += \
+    android.hardware.memtrack-service.example
+
 # Power
 PRODUCT_PACKAGES += \
     android.hardware.power-service.pixel-libperfmgr
