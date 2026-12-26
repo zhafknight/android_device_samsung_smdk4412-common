@@ -116,6 +116,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(SMDK4412_PATH)/configs/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
 
+# Security
+PRODUCT_PACKAGES += \
+    android.hardware.security.keymint-service.nonsecure \
+    com.android.hardware.gatekeeper.nonsecure
+
 # Rootdir
 PRODUCT_PACKAGES += \
     init.smdk4412.usb.rc \
