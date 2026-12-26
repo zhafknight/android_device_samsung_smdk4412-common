@@ -1,0 +1,2 @@
+r_dir_file(fsck, sysfs_devices_block)
+allow fsck efs_block_device:blk_file rw_file_perms;

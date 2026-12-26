@@ -1,0 +1,4 @@
+type efs_block_device, dev_type;
+type latency_device, dev_type;
+type modem_block_device, dev_type;
+type rfkill_device, dev_type;

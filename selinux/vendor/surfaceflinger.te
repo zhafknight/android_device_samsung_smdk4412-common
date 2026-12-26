@@ -1,0 +1,2 @@
+gpu_access(surfaceflinger)
+get_prop(surfaceflinger, vendor_gralloc_prop)

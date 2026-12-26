@@ -1,0 +1,8 @@
+vendor.audio.                   u:object_r:vendor_audio_prop:s0
+vendor.hwc.drm.                 u:object_r:vendor_hwc_drm_prop:s0
+vendor.drm.gpu.vendor_name      u:object_r:vendor_mesa_prop:s0
+vendor.mesa.                    u:object_r:vendor_mesa_prop:s0
+vendor.gralloc.                 u:object_r:vendor_gralloc_prop:s0
+ro.vendor.iio.                  u:object_r:vendor_sensors_iio_prop:s0
+ro.vendor.usb.                  u:object_r:vendor_usb_prop:s0
+vendor.usb.                     u:object_r:vendor_usb_prop:s0

@@ -1,0 +1,8 @@
+get_prop(hal_usb_gadget_default, usb_control_prop)
+get_prop(hal_usb_gadget_default, vendor_usb_prop)
+
+r_dir_file(hal_usb_gadget_default, functionfs)
+r_dir_file(hal_usb_gadget_default, sysfs_udc)
+allow hal_usb_gadget_default configfs:dir rw_dir_perms;
+allow hal_usb_gadget_default configfs:file rw_file_perms;
+allow hal_usb_gadget_default configfs:lnk_file create_file_perms;

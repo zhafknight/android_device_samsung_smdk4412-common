@@ -1,0 +1,12 @@
+type efs_mac_loader, domain;
+type efs_mac_loader_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(efs_mac_loader);
+
+allow efs_mac_loader mnt_vendor_file:dir search;
+allow efs_mac_loader efs_file:dir r_dir_perms;
+allow efs_mac_loader efs_file:file r_file_perms;
+
+allow efs_mac_loader self:bluetooth_socket { bind create read write };
+allow efs_mac_loader self:udp_socket create_socket_perms;
+allowxperm efs_mac_loader self:udp_socket ioctl { SIOCGIFFLAGS SIOCSIFFLAGS SIOCSIFHWADDR };
+allow efs_mac_loader self:capability { net_admin net_raw };

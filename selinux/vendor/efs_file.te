@@ -1,0 +1,1 @@
+allow efs_file self:filesystem associate;

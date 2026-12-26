@@ -1,0 +1,8 @@
+allow mediacodec device:dir r_dir_perms;
+allow mediacodec video_device:chr_file rw_file_perms;
+gpu_access(mediacodec)
+get_prop(mediacodec, vendor_gralloc_prop)
+allow mediacodec hal_codec2_client:memfd_file { getattr map read write };
+allow mediacodec sysfs:dir r_dir_perms;
+allow mediacodec sysfs:file r_file_perms;
+r_dir_file(mediacodec, vendor_sysfs_camera)

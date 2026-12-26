@@ -1,0 +1,14 @@
+allow vendor_init sysfs_devices_block:file rw_file_perms;
+allow vendor_init sysfs_epen:file { setattr rw_file_perms };
+allow vendor_init sysfs_gpu:file { setattr rw_file_perms };
+allow vendor_init sysfs_ir:file { setattr rw_file_perms };
+allow vendor_init sysfs_modem:file { setattr rw_file_perms };
+allow vendor_init rootfs:dir read;
+
+set_prop(vendor_init, vendor_audio_prop)
+set_prop(vendor_init, vendor_gralloc_prop)
+set_prop(vendor_init, vendor_hwc_drm_prop)
+set_prop(vendor_init, vendor_mesa_prop)
+set_prop(vendor_init, vendor_sensors_iio_prop)
+set_prop(vendor_init, vendor_usb_prop)
+allow vendor_init tmpfs:dir relabelfrom;
