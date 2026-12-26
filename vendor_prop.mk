@@ -13,6 +13,10 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.launcher.depth.overview=0 \
     ro.launcher.depth.widget=0
 
+# Charger
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.charger.enable_suspend=true
+
 # Codec2
 PRODUCT_VENDOR_PROPERTIES += \
     debug.dav1d.numthreads=4 \
