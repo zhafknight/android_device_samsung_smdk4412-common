@@ -116,6 +116,8 @@ PRODUCT_PACKAGES_DEBUG += \
 # Firmware
 PRODUCT_COPY_FILES += \
     $(SMDK4412_FW)/brcm/brcmfmac4334-sdio.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/brcm/brcmfmac4334-sdio.bin \
+    $(SMDK4412_FW)/regulatory.db:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db \
+    $(SMDK4412_FW)/regulatory.db.p7s:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db.p7s \
     $(SMDK4412_FW)/s5p-mfc.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc.fw
 
 # Permissions
