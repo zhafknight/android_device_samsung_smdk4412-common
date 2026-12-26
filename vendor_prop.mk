@@ -42,6 +42,10 @@ PRODUCT_VENDOR_PROPERTIES += \
     log.tag.libgralloc_gm=W \
     log.tag.mapper.gm=W
 
+# Memory
+PRODUCT_SYSTEM_PROPERTIES += \
+    sys.use_memfd=true
+
 # SoC
 PRODUCT_VENDOR_PROPERTIES += \
     ro.soc.manufacturer=Samsung \
