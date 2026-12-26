@@ -22,7 +22,8 @@ $(call soong_config_set,samsungVars,target_specific_header_path,$(SMDK4412_PATH)
 
 # Overlays
 PRODUCT_PACKAGES += \
-    FrameworkResOverlay
+    FrameworkResOverlay \
+    SettingsOverlay
 
 # Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
 PRODUCT_PACKAGES += \
