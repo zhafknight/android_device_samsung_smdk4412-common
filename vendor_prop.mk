@@ -9,6 +9,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 
 # Codec2
 PRODUCT_VENDOR_PROPERTIES += \
+    debug.dav1d.numthreads=4 \
     debug.stagefright.c2-poolmask=0xf50000 \
     debug.stagefright.c2inputsurface=-1 \
     media.c2.hal.selection=aidl \
