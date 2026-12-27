@@ -27,6 +27,10 @@ PRODUCT_PACKAGES += \
     FrameworkResOverlay \
     SettingsOverlay
 
+# Remove packages
+PRODUCT_PACKAGES += \
+    RemovePackages
+
 # Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
 PRODUCT_PACKAGES += \
     com.android.hardware.graphics.allocator.gm \
