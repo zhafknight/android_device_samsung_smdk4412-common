@@ -2,4 +2,7 @@
 <resources>
     <!-- FIMD cannot scale: a zooming wallpaper is re-rendered by the GPU every frame -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
+
+    <!-- Disable Safety Center -->
+    <bool name="config_enableSafetyCenter">false</bool>
 </resources>
