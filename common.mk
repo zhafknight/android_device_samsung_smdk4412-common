@@ -31,6 +31,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     RemovePackages
 
+# Include Go Package
+PRODUCT_PACKAGES += \
+    SystemUIGo
+
 # Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
 PRODUCT_PACKAGES += \
     com.android.hardware.graphics.allocator.gm \
