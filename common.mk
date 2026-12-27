@@ -35,6 +35,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     SystemUIGo
 
+# Dexpreopt
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    Settings \
+    SystemUIGo
+
 # Graphics (Mesa Lima + GBM Allocator + DRM HWC3)
 PRODUCT_PACKAGES += \
     com.android.hardware.graphics.allocator.gm \
