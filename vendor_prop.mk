@@ -43,7 +43,7 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 # HWC
 PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.hwc.drm.max_planes=3 \
+    ro.vendor.hwc.drm.max_planes=4 \
     ro.vendor.hwc.drm.min_layer_width=128 \
     ro.vendor.hwc.drm.video_status=/sys/devices/platform/soc/13400000.codec/power/runtime_status \
     vendor.hwc.drm.max_line_layers=2 \
