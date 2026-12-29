@@ -77,6 +77,13 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(SMDK4412_PATH)/configs/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml
 
+# DRM
+PRODUCT_PACKAGES += \
+    android.hardware.drm@1.3.vendor \
+    android.hardware.drm@1.3-service-lazy.widevine \
+    libprotobuf-cpp-lite-wv391 \
+    libwvhidl
+
 # Audio (Mainline ALSA UCM + Legacy Effects)
 PRODUCT_PACKAGES += \
     com.android.hardware.audio.exynos4 \
