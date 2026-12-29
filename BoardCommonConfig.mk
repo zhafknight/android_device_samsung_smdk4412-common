@@ -68,7 +68,9 @@ WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
 # SELinux
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk
-BOARD_VENDOR_SEPOLICY_DIRS += $(SMDK4412_PATH)/selinux/vendor
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    $(SMDK4412_PATH)/selinux/vendor \
+    device/lineage/sepolicy/exynos/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(SMDK4412_PATH)/selinux/private
 
 # VINTF

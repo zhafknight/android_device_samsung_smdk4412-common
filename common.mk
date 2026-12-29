@@ -66,6 +66,10 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.surface_flinger.running_without_sync_framework=false \
     ro.surface_flinger.has_HDR_display=false
 
+# LiveDisplay
+PRODUCT_PACKAGES += \
+    vendor.lineage.livedisplay-service.samsung-exynos
+
 # Media (V4L2 Codec2 for S5P-MFC v5.1)
 PRODUCT_PACKAGES += \
     android.hardware.media.c2-service-v4l2 \

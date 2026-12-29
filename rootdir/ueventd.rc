@@ -26,6 +26,17 @@ import /vendor/etc/ueventd.${ro.hardware}.rc
 /dev/v4l-subdev*	0660	media	camera
 /dev/video*		0660	media	camera
 
+# mDNIe
+/sys/class/mdnie/mdnie mode 0660 system system
+/sys/class/mdnie/mdnie scenario 0660 system system
+/sys/class/mdnie/mdnie accessibility 0660 system system
+/sys/class/mdnie/mdnie sensorRGB 0660 system system
+/sys/class/mdnie/mdnie r_adj 0660 system system
+/sys/class/mdnie/mdnie g_adj 0660 system system
+/sys/class/mdnie/mdnie b_adj 0660 system system
+/sys/class/mdnie/mdnie rgb_adj_enable 0660 system system
+/sys/class/mdnie/mdnie bypass 0660 system system
+
 # Rfkill
 /dev/rfkill			0660	bluetooth	bluetooth
 /sys/class/rfkill/rfkill* state	0664	bluetooth	net_bt

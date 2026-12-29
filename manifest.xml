@@ -1,2 +1,9 @@
 <manifest version="8.0" type="device" target-level="7">
+    <hal format="aidl">
+        <name>vendor.lineage.livedisplay</name>
+        <version>1</version>
+        <fqname>IDisplayColorCalibration/default</fqname>
+        <fqname>IDisplayModes/default</fqname>
+        <fqname>IReadingEnhancement/default</fqname>
+    </hal>
 </manifest>
