@@ -1,0 +1,5 @@
+allow hal_drm_default mediadrm_vendor_data_file:dir create_dir_perms;
+allow hal_drm_default mediadrm_vendor_data_file:file create_file_perms;
+allow hal_drm_default hal_drm_client:memfd_file { getattr map read write };
+allow hal_drm_default hal_codec2_server:memfd_file { getattr map read write };
+allow hal_drm_default hal_allocator_server:memfd_file { getattr map read write };
