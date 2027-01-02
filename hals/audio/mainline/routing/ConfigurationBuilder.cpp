@@ -296,7 +296,8 @@ std::unique_ptr<Configuration> BuildConfiguration(DeviceInventory& inventory,
                 multichannel_device_ports.push_back(port.id);
                 multichannel_endpoints.push_back(&endpoint);
             }
-            if (!endpoint.IsNull() && std::ranges::any_of(endpoint.caps.rates, IsHraRate) &&
+            if (!endpoint.IsNull() && !IsBtScoRole(endpoint.role) &&
+                std::ranges::any_of(endpoint.caps.rates, IsHraRate) &&
                 std::ranges::any_of(endpoint.caps.formats, IsHraFormat)) {
                 hires_device_ports.push_back(port.id);
                 hires_endpoints.push_back(&endpoint);
