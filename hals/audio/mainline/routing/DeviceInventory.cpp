@@ -90,10 +90,18 @@ std::string DefaultName(DeviceRole role) {
             return "HDMI";
         case DeviceRole::kSpdif:
             return "SPDIF";
+        case DeviceRole::kBtSco:
+            return "BT SCO";
+        case DeviceRole::kBtScoHeadset:
+            return "BT SCO Headset";
+        case DeviceRole::kBtScoCarKit:
+            return "BT SCO Car Kit";
         case DeviceRole::kMic:
             return "Built-In Mic";
         case DeviceRole::kHeadsetMic:
             return "Headset Mic";
+        case DeviceRole::kBtScoMic:
+            return "BT SCO Headset Mic";
         default:
             return "";
     }
@@ -342,6 +350,43 @@ void DeviceInventory::CollectFromUcm(const alsa::CardInfo& card, ucm::UcmManager
         headset.role = DeviceRole::kHeadset;
         endpoints_.push_back(std::move(headset));
     }
+
+    // UCM exposes a single Bluetooth SCO playback device; Android distinguishes
+    // OUT_DEVICE, OUT_HEADSET and OUT_CARKIT over CONNECTION_BT_SCO, so all
+    // three must reach the same codec path.
+    const Endpoint* bt_sco_out = nullptr;
+    bool has_bt_sco = false;
+    bool has_bt_sco_headset = false;
+    bool has_bt_sco_carkit = false;
+    for (size_t i = first_endpoint; i < endpoints_.size(); ++i) {
+        const Endpoint& e = endpoints_[i];
+        has_bt_sco |= e.role == DeviceRole::kBtSco;
+        has_bt_sco_headset |= e.role == DeviceRole::kBtScoHeadset;
+        has_bt_sco_carkit |= e.role == DeviceRole::kBtScoCarKit;
+        if ((e.role == DeviceRole::kBtScoHeadset || e.role == DeviceRole::kBtSco ||
+             e.role == DeviceRole::kBtScoCarKit) &&
+            (bt_sco_out == nullptr || e.priority > bt_sco_out->priority)) {
+            bt_sco_out = &e;
+        }
+    }
+    if (bt_sco_out != nullptr) {
+        const Endpoint base = *bt_sco_out;
+        if (!has_bt_sco) {
+            Endpoint copy = base;
+            copy.role = DeviceRole::kBtSco;
+            endpoints_.push_back(std::move(copy));
+        }
+        if (!has_bt_sco_headset) {
+            Endpoint copy = base;
+            copy.role = DeviceRole::kBtScoHeadset;
+            endpoints_.push_back(std::move(copy));
+        }
+        if (!has_bt_sco_carkit) {
+            Endpoint copy = base;
+            copy.role = DeviceRole::kBtScoCarKit;
+            endpoints_.push_back(std::move(copy));
+        }
+    }
 }
 
 void DeviceInventory::CollectFromPcmDevices(const alsa::CardInfo& card) {
@@ -471,7 +516,11 @@ void DeviceInventory::AssignRoles() {
             case DeviceRole::kLineOut:
             case DeviceRole::kHdmi:
             case DeviceRole::kSpdif:
+            case DeviceRole::kBtSco:
+            case DeviceRole::kBtScoHeadset:
+            case DeviceRole::kBtScoCarKit:
             case DeviceRole::kHeadsetMic:
+            case DeviceRole::kBtScoMic:
                 // The framework can only connect one external device per type,
                 // so only the first template of each kind is useful.
                 if (!used_templates.insert(e.role).second) {
@@ -595,6 +644,18 @@ void DeviceInventory::FinalizeEndpoints() {
                 e.device = MakeDevice(AudioDeviceType::OUT_DEVICE,
                                       AudioDeviceDescription::CONNECTION_SPDIF);
                 break;
+            case DeviceRole::kBtSco:
+                e.device = MakeDevice(AudioDeviceType::OUT_DEVICE,
+                                      AudioDeviceDescription::CONNECTION_BT_SCO);
+                break;
+            case DeviceRole::kBtScoHeadset:
+                e.device = MakeDevice(AudioDeviceType::OUT_HEADSET,
+                                      AudioDeviceDescription::CONNECTION_BT_SCO);
+                break;
+            case DeviceRole::kBtScoCarKit:
+                e.device = MakeDevice(AudioDeviceType::OUT_CARKIT,
+                                      AudioDeviceDescription::CONNECTION_BT_SCO);
+                break;
             case DeviceRole::kBusOut:
                 e.device = MakeDevice(AudioDeviceType::OUT_BUS, "", bus_address);
                 break;
@@ -604,6 +665,10 @@ void DeviceInventory::FinalizeEndpoints() {
             case DeviceRole::kHeadsetMic:
                 e.device = MakeDevice(AudioDeviceType::IN_HEADSET,
                                       AudioDeviceDescription::CONNECTION_ANALOG);
+                break;
+            case DeviceRole::kBtScoMic:
+                e.device = MakeDevice(AudioDeviceType::IN_HEADSET,
+                                      AudioDeviceDescription::CONNECTION_BT_SCO);
                 break;
             case DeviceRole::kBusIn:
                 e.device = MakeDevice(AudioDeviceType::IN_BUS, "", bus_address);

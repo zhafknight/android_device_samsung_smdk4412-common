@@ -22,16 +22,25 @@ enum class DeviceRole {
     kLineOut,     // OUT_DEVICE / analog, external template
     kHdmi,        // OUT_DEVICE / hdmi, external template
     kSpdif,       // OUT_DEVICE / spdif, external template
+    kBtSco,       // OUT_DEVICE / bt-sco, external template
+    kBtScoHeadset,// OUT_HEADSET / bt-sco, external template
+    kBtScoCarKit, // OUT_CARKIT / bt-sco, external template
     kBusOut,      // OUT_BUS, attached, addressed (any other output)
     // Inputs
     kMic,         // IN_MICROPHONE, attached, default input
     kHeadsetMic,  // IN_HEADSET / analog, external template
+    kBtScoMic,    // IN_HEADSET / bt-sco, external template
     kBusIn,       // IN_BUS, attached, addressed (line in, extra mics, ...)
 };
 
 inline bool IsInputRole(DeviceRole role) {
     return role == DeviceRole::kMic || role == DeviceRole::kHeadsetMic ||
-           role == DeviceRole::kBusIn;
+           role == DeviceRole::kBtScoMic || role == DeviceRole::kBusIn;
+}
+
+inline bool IsBtScoRole(DeviceRole role) {
+    return role == DeviceRole::kBtSco || role == DeviceRole::kBtScoHeadset ||
+           role == DeviceRole::kBtScoCarKit || role == DeviceRole::kBtScoMic;
 }
 
 // Roles that end up as external (template) device ports.
@@ -42,7 +51,11 @@ inline bool IsExternalRole(DeviceRole role) {
         case DeviceRole::kLineOut:
         case DeviceRole::kHdmi:
         case DeviceRole::kSpdif:
+        case DeviceRole::kBtSco:
+        case DeviceRole::kBtScoHeadset:
+        case DeviceRole::kBtScoCarKit:
         case DeviceRole::kHeadsetMic:
+        case DeviceRole::kBtScoMic:
             return true;
         default:
             return false;
@@ -65,12 +78,20 @@ inline const char* ToString(DeviceRole role) {
             return "HDMI";
         case DeviceRole::kSpdif:
             return "SPDIF";
+        case DeviceRole::kBtSco:
+            return "BtSco";
+        case DeviceRole::kBtScoHeadset:
+            return "BtScoHeadset";
+        case DeviceRole::kBtScoCarKit:
+            return "BtScoCarKit";
         case DeviceRole::kBusOut:
             return "BusOut";
         case DeviceRole::kMic:
             return "Mic";
         case DeviceRole::kHeadsetMic:
             return "HeadsetMic";
+        case DeviceRole::kBtScoMic:
+            return "BtScoMic";
         case DeviceRole::kBusIn:
             return "BusIn";
     }

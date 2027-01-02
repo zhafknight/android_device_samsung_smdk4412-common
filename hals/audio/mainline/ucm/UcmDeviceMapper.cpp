@@ -44,8 +44,10 @@ DeviceRole ClassifyUcmDevice(const std::string& name, bool playback) {
     DeviceRole role;
 
     if (!playback) {
-        if (Contains(n, "headsetmic") || Contains(n, "headphonemic") || Contains(n, "hsmic") ||
-            Contains(n, "headset")) {
+        if (Contains(n, "bluetooth") || Contains(n, "btsco") || StartsWith(n, "sco")) {
+            role = DeviceRole::kBtScoMic;
+        } else if (Contains(n, "headsetmic") || Contains(n, "headphonemic") ||
+                   Contains(n, "hsmic") || Contains(n, "headset")) {
             role = DeviceRole::kHeadsetMic;
         } else if (Contains(n, "line") || Contains(n, "aux") || Contains(n, "spdif") ||
                    Contains(n, "iec958") || Contains(n, "hdmi") || Contains(n, "usb") ||
@@ -59,7 +61,9 @@ DeviceRole ClassifyUcmDevice(const std::string& name, bool playback) {
             role = DeviceRole::kBusIn;
         }
     } else {
-        if (Contains(n, "earpiece") || Contains(n, "handset") || Contains(n, "receiver")) {
+        if (Contains(n, "bluetooth") || Contains(n, "btsco") || StartsWith(n, "sco")) {
+            role = DeviceRole::kBtScoHeadset;
+        } else if (Contains(n, "earpiece") || Contains(n, "handset") || Contains(n, "receiver")) {
             role = DeviceRole::kEarpiece;
         } else if (StartsWith(n, "speaker") || Contains(n, "spk")) {
             role = DeviceRole::kSpeaker;
