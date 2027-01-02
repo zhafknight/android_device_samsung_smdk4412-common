@@ -462,13 +462,36 @@ ndk::ScopedAStatus ModuleMainline::setAudioPatch(const AudioPatch& in_requested,
                                                  AudioPatch* _aidl_return) {
     auto status = Module::setAudioPatch(in_requested, _aidl_return);
     if (!status.isOk() || voice_call_ == nullptr) return status;
-    // The framework routes a call by moving the primary output.
+    // The framework routes a call by moving the primary output. A ringtone
+    // patch can target both Speaker and a headset/BT sink simultaneously; pick
+    // the non-speaker sink (preferring BT SCO) so entering IN_CALL routes
+    // straight to the active headset instead of falling back to Speaker.
     auto& configs = getConfig().portConfigs;
     const auto source = findById<AudioPortConfig>(configs, in_requested.sourcePortConfigIds[0]);
-    const auto sink = findById<AudioPortConfig>(configs, in_requested.sinkPortConfigIds[0]);
-    if (source->portId == primary_output_port_id_) {
-        const auto port = findById<AudioPort>(getConfig().ports, sink->portId);
-        voice_call_->SetOutput(port->ext.get<AudioPortExt::Tag::device>().device);
+    if (source != configs.end() && source->portId == primary_output_port_id_) {
+        const AudioPort* chosen = nullptr;
+        for (int32_t sink_id : in_requested.sinkPortConfigIds) {
+            const auto sink = findById<AudioPortConfig>(configs, sink_id);
+            if (sink == configs.end()) continue;
+            const auto port = findById<AudioPort>(getConfig().ports, sink->portId);
+            if (port == getConfig().ports.end() ||
+                port->ext.getTag() != AudioPortExt::Tag::device) {
+                continue;
+            }
+            const routing::Endpoint* endpoint =
+                    inventory_->FindByDevice(port->ext.get<AudioPortExt::Tag::device>().device);
+            if (chosen == nullptr) chosen = &*port;
+            if (endpoint != nullptr && routing::IsBtScoRole(endpoint->role)) {
+                chosen = &*port;
+                break;
+            }
+            if (endpoint != nullptr && endpoint->role != routing::DeviceRole::kSpeaker) {
+                chosen = &*port;
+            }
+        }
+        if (chosen != nullptr) {
+            voice_call_->SetOutput(chosen->ext.get<AudioPortExt::Tag::device>().device);
+        }
     }
     return status;
 }
