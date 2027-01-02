@@ -111,6 +111,9 @@ ModuleMainline::ModuleMainline(std::unique_ptr<Configuration>&& config,
       mic_muted_(std::make_shared<std::atomic<bool>>(false)),
       fast_output_port_id_(FindFastOutputPort()),
       primary_output_port_id_(FindMixPort(routing::kPrimaryOutputMixPort)),
+      bt_sco_(bluetooth::BtSco::Create(inventory_)),
+      bluetooth_(bt_sco_ != nullptr ? ndk::SharedRefBase::make<bluetooth::Bluetooth>(bt_sco_)
+                                    : nullptr),
       voice_call_(telephony::VoiceCall::Create(inventory_, routing_)),
       telephony_(voice_call_ != nullptr
                          ? ndk::SharedRefBase::make<telephony::Telephony>(voice_call_)
@@ -156,8 +159,7 @@ ndk::ScopedAStatus ModuleMainline::getTelephony(std::shared_ptr<ITelephony>* _ai
 }
 
 ndk::ScopedAStatus ModuleMainline::getBluetooth(std::shared_ptr<IBluetooth>* _aidl_return) {
-    // Bluetooth is served by the dedicated "bluetooth" module instance.
-    *_aidl_return = nullptr;
+    *_aidl_return = bluetooth_;
     return ndk::ScopedAStatus::ok();
 }
 
@@ -476,6 +478,7 @@ binder_status_t ModuleMainline::dump(int fd, const char** args, uint32_t num_arg
     text += inventory_->Dump();
     text += routing_->Dump();
     text += pcm_arbiter_->Dump();
+    if (bt_sco_ != nullptr) text += bt_sco_->Dump();
     if (voice_call_ != nullptr) text += voice_call_->Dump();
     ::android::base::WriteStringToFd(text, fd);
     return Module::dump(fd, args, num_args);

@@ -13,6 +13,7 @@
 #include <core-impl/Module.h>
 
 #include "Properties.h"
+#include "bluetooth/BtSco.h"
 #include "passthrough/HdmiControl.h"
 #include "passthrough/PassthroughSink.h"
 #include "passthrough/SinkCapabilities.h"
@@ -108,6 +109,9 @@ class ModuleMainline final : public Module {
     const std::shared_ptr<std::atomic<bool>> mic_muted_;
     const int32_t fast_output_port_id_;
     const int32_t primary_output_port_id_;
+    // Both nullptr when the primary card has no hardware BT SCO path.
+    const std::shared_ptr<bluetooth::BtSco> bt_sco_;
+    const std::shared_ptr<bluetooth::Bluetooth> bluetooth_;
     // Both nullptr when the primary card can not carry voice calls.
     const std::shared_ptr<telephony::VoiceCall> voice_call_;
     const std::shared_ptr<telephony::Telephony> telephony_;
