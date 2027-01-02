@@ -10,7 +10,9 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstddef>
 #include <cstring>
 #include <memory>
@@ -72,20 +74,21 @@ class ModemSoundClient {
     }
     void Close() { fd_.reset(); }
 
-    void SetVolume(SoundType type, uint8_t level) { Send(0x03, {type, level}); }
-    void SetPath(AudioPath path) { Send(0x05, {path, 0}); }
-    void SetClock(bool on) { Send(0x0a, {static_cast<uint8_t>(on)}); }
-    void SetMute(bool mute) { Send(0x0b, {static_cast<uint8_t>(mute)}); }
+    int32_t SetVolume(SoundType type, uint8_t level) { return Send(0x03, {type, level}); }
+    int32_t SetPath(AudioPath path) { return Send(0x05, {path, 0}); }
+    int32_t SetClock(bool on) { return Send(0x0a, {static_cast<uint8_t>(on)}); }
+    int32_t SetMute(bool mute) { return Send(0x0b, {static_cast<uint8_t>(mute)}); }
 
   private:
-    void Send(uint8_t command, const std::vector<uint8_t>& args) {
-        if (fd_ < 0) return;
+    int32_t Send(uint8_t command, const std::vector<uint8_t>& args) {
+        if (fd_ < 0) return 0;
         const uint32_t raw_size = 4 + args.size();
         const uint32_t record = 12 + ((raw_size + 3) & ~3u);
         std::vector<uint8_t> out(4 + record);
         out[2] = record >> 8;
         out[3] = record;
-        const int32_t header[] = {59 /*RIL_REQUEST_OEM_HOOK_RAW*/, ++token_,
+        const int32_t token = ++token_;
+        const int32_t header[] = {59 /*RIL_REQUEST_OEM_HOOK_RAW*/, token,
                                   static_cast<int32_t>(raw_size)};
         memcpy(&out[4], header, sizeof(header));
         out[16] = 0x08;
@@ -94,7 +97,9 @@ class ModemSoundClient {
         std::copy(args.begin(), args.end(), out.begin() + 20);
         if (send(fd_, out.data(), out.size(), MSG_NOSIGNAL) != static_cast<ssize_t>(out.size())) {
             PLOG(ERROR) << "Sound command " << static_cast<int>(command) << " failed";
+            return 0;
         }
+        return token;
     }
 
     ::android::base::unique_fd fd_;
@@ -153,6 +158,10 @@ class VoiceCall {
             std::lock_guard guard(lock_);
             in_call_ = true;
             wideband_ = false;
+            clock_synced_ = false;
+            clock_retry_pending_ = false;
+            clock_retries_ = 0;
+            clock_token_ = 0;
             if (bt_sco_ != nullptr) {
                 bt_wideband_ = bt_sco_->wideband();
                 bt_nrec_ = bt_sco_->nrec_enabled();
@@ -160,7 +169,10 @@ class VoiceCall {
                     output_ = FindByRole(routing::DeviceRole::kBtScoHeadset);
                 }
             }
-            if (modem_.Connect()) reader_ = std::thread([this, fd = modem_.fd()] { Read(fd); });
+            if (modem_.Connect()) {
+                reader_ = std::thread([this, fd = modem_.fd()] { Read(fd); });
+                clock_worker_ = std::thread([this] { ClockWorker(); });
+            }
             Route();
             StartLink();
             SendVolume();
@@ -169,11 +181,15 @@ class VoiceCall {
             {
                 std::lock_guard guard(lock_);
                 in_call_ = false;
+                clock_retry_pending_ = false;
+                clock_token_ = 0;
+                clock_cv_.notify_all();
                 StopLink();
                 DisableModifier();
                 ReleaseRoute();
                 modem_.Shutdown();
             }
+            if (clock_worker_.joinable()) clock_worker_.join();
             if (reader_.joinable()) reader_.join();
             modem_.Close();
             if (bt_sco_ != nullptr) {
@@ -233,6 +249,7 @@ class VoiceCall {
                     "\" wideband=" + std::to_string(wideband_) +
                     " bt_wideband=" + std::to_string(bt_wideband_) +
                     " rate=" + std::to_string(LinkRateHzLocked(IsBtOutput(active_output_))) +
+                    " clock_synced=" + std::to_string(clock_synced_) +
                     " link=" + (downlink_ && uplink_ ? "up" : "down") +
                     " bt_link=" + (bt_downlink_ && bt_uplink_ ? "up" : "down") +
                     " modem=" + (modem_.fd() >= 0 ? "connected" : "unreachable");
@@ -355,11 +372,17 @@ class VoiceCall {
     }
 
     void StartLink() {
-        modem_.SetClock(true);
+        clock_synced_ = false;
+        clock_retry_pending_ = false;
+        clock_retries_ = 0;
+        clock_token_ = modem_.SetClock(true);
         OpenPcmsLocked();
     }
 
     void StopLink() {
+        clock_synced_ = false;
+        clock_retry_pending_ = false;
+        clock_token_ = 0;
         modem_.SetClock(false);
         ClosePcmsLocked();
     }
@@ -387,6 +410,23 @@ class VoiceCall {
         }
     }
 
+    void ClockWorker() {
+        std::unique_lock guard(lock_);
+        while (in_call_) {
+            if (!clock_retry_pending_) {
+                clock_cv_.wait(guard, [this] { return !in_call_ || clock_retry_pending_; });
+                continue;
+            }
+            if (clock_cv_.wait_for(guard, std::chrono::milliseconds(250),
+                                   [this] { return !in_call_; })) {
+                break;
+            }
+            if (!in_call_ || !clock_retry_pending_) continue;
+            clock_retry_pending_ = false;
+            clock_token_ = modem_.SetClock(true);
+        }
+    }
+
     void Read(int fd) {
         for (;;) {
             uint8_t prefix[4];
@@ -398,8 +438,32 @@ class VoiceCall {
             int32_t header[3];
             memcpy(header, record.data(), sizeof(header));
             if (header[0] == 0) {
+                std::lock_guard guard(lock_);
+                if (!in_call_) continue;
                 if (header[2] != 0) {
-                    LOG(WARNING) << "Sound command " << header[1] << " refused: " << header[2];
+                    if (clock_token_ != 0 && header[1] == clock_token_) {
+                        if (clock_retries_ == 0) {
+                            LOG(INFO) << "Modem voice clock not active yet (err=" << header[2]
+                                      << "), retrying until call is ACTIVE";
+                        }
+                        ++clock_retries_;
+                        clock_retry_pending_ = true;
+                        clock_cv_.notify_all();
+                    } else {
+                        LOG(WARNING) << "Sound command " << header[1]
+                                     << " refused: " << header[2];
+                    }
+                } else if (clock_token_ != 0 && header[1] == clock_token_) {
+                    clock_token_ = 0;
+                    clock_retry_pending_ = false;
+                    clock_synced_ = true;
+                    LOG(INFO) << "Modem accepted voice clock (retries=" << clock_retries_
+                              << "), retrying FLL2 on modem BCLK";
+                    SendCurrentAudioPathLocked();
+                    SendVolume();
+                    modem_.SetMute(mic_muted_);
+                    ClosePcmsLocked();
+                    OpenPcmsLocked();
                 }
             } else if (header[1] == 11017 /*RIL_UNSOL_WB_AMR_STATE*/ && size >= 16) {
                 int32_t enabled;
@@ -419,12 +483,18 @@ class VoiceCall {
 
     std::mutex mode_lock_;  // Serializes SetInCall(), taken before lock_.
     std::thread reader_;
+    std::thread clock_worker_;
+    std::condition_variable clock_cv_;
     mutable std::mutex lock_;
     ModemSoundClient modem_;
     bool in_call_ = false;
     bool wideband_ = false;
     bool bt_wideband_ = false;
     bool bt_nrec_ = true;
+    bool clock_synced_ = false;
+    bool clock_retry_pending_ = false;
+    int clock_retries_ = 0;
+    int32_t clock_token_ = 0;
     bool mic_muted_ = false;
     float volume_ = 1.0f;
     std::string active_modifier_;
