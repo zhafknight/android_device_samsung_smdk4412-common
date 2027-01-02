@@ -39,6 +39,9 @@
     <!-- Whether UI for multi user should be shown -->
     <bool name="config_enableMultiUserUI">false</bool>
 
+     <!-- Keep the desktop at full scale behind All Apps and skip its blur. -->
+    <bool name="reduce_workspace_blur_usage">true</bool>
+
     <!--  Maximum number of supported users -->
     <integer name="config_multiuserMaximumUsers">1</integer>
 </resources>
