@@ -1,0 +1,7 @@
+on post-fs-data
+    mkdir /data/vendor/keymint 0700 nobody nobody
+
+service vendor.keymint-default /vendor/bin/hw/android.hardware.security.keymint-service.exynos4
+    class early_hal
+    user nobody
+    group nobody

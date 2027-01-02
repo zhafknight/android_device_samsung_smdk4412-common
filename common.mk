@@ -158,7 +158,7 @@ PRODUCT_COPY_FILES += \
 
 # Security
 PRODUCT_PACKAGES += \
-    android.hardware.security.keymint-service.nonsecure \
+    android.hardware.security.keymint-service.exynos4 \
     com.android.hardware.gatekeeper.nonsecure
 
 # Rootdir

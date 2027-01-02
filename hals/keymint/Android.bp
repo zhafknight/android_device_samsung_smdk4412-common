@@ -1,0 +1,39 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+rust_binary {
+    name: "android.hardware.security.keymint-service.exynos4",
+    relative_install_path: "hw",
+    vendor: true,
+    edition: "2021",
+    init_rc: ["android.hardware.security.keymint-service.exynos4.rc"],
+    defaults: [
+        "keymint_use_latest_hal_aidl_rust",
+    ],
+    srcs: [
+        "src/main.rs",
+    ],
+    prefer_rlib: true,
+    rustlibs: [
+        "libandroid_logger",
+        "libbinder_rs",
+        "libhex",
+        "libkmr_common",
+        "libkmr_crypto_boring",
+        "libkmr_hal",
+        "libkmr_ta",
+        "libkmr_wire",
+        "liblibc",
+        "liblog_rust",
+    ],
+    required: [
+        "android.hardware.hardware_keystore_V5.xml",
+    ],
+    vintf_fragment_modules: [
+        "android.hardware.security.keymint-service.xml",
+        "android.hardware.security.sharedsecret-service.xml",
+        "android.hardware.security.secureclock-service.xml",
+    ],
+}

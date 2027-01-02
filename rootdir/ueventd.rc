@@ -37,6 +37,9 @@ import /vendor/etc/ueventd.${ro.hardware}.rc
 /sys/class/mdnie/mdnie rgb_adj_enable 0660 system system
 /sys/class/mdnie/mdnie bypass 0660 system system
 
+# MobiCore TrustZone
+/dev/mobicore		0660	nobody	nobody
+
 # Rfkill
 /dev/rfkill			0660	bluetooth	bluetooth
 /sys/class/rfkill/rfkill* state	0664	bluetooth	net_bt

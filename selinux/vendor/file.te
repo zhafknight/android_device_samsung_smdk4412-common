@@ -12,4 +12,5 @@ type vendor_xmm_data_file, file_type, data_file_type;
 type vendor_sysfs_camera, sysfs_type, fs_type;
 type mediadrm_vendor_data_file, file_type, data_file_type;
 type display_vendor_data_file, file_type, data_file_type;
+type keymint_vendor_data_file, file_type, data_file_type;
 type sysfs_mdnie, fs_type, sysfs_type;

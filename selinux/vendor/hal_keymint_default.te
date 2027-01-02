@@ -1,1 +1,8 @@
 get_prop(hal_keymint_default, serialno_prop)
+
+# Read signed Exynos4 MobiCore Keymaster trustlet firmware
+r_dir_file(hal_keymint_default, vendor_firmware_file)
+
+# Persist TrustZone-sealed MobiCore HBK Secure Object
+allow hal_keymint_default keymint_vendor_data_file:dir create_dir_perms;
+allow hal_keymint_default keymint_vendor_data_file:file create_file_perms;
