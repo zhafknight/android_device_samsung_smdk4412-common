@@ -119,7 +119,7 @@ PRODUCT_PACKAGES += \
 # Bluetooth
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth.prebuilt.xml \
-    android.hardware.bluetooth-service.default
+    android.hardware.bluetooth-service.exynos4
 
 # Wi-Fi
 PRODUCT_PACKAGES += \

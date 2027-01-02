@@ -1,1 +1,2 @@
+get_prop(hal_bluetooth_default, vendor_audio_prop)
 allow hal_bluetooth_default rfkill_device:chr_file rw_file_perms;
