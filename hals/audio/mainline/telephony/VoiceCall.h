@@ -26,19 +26,31 @@
 #include <android-base/unique_fd.h>
 
 #include "alsa/AlsaPcm.h"
+#include "bluetooth/BtSco.h"
 #include "routing/DeviceInventory.h"
 #include "routing/RoutingController.h"
 
 namespace aidl::android::hardware::audio::core::mainline::telephony {
 
-// UCM modifier that connects the modem's audio interface to the codec.
+// UCM modifiers that connect the modem's audio interface to the codec.
 inline constexpr const char* kVoiceCallModifier = "Voice Call";
+inline constexpr const char* kVoiceCallBtModifier = "Voice Call Bluetooth";
 
 // Client of the radio HAL's sound control socket (OEM_FUNC_SOUND requests).
 class ModemSoundClient {
   public:
-    enum AudioPath : uint8_t { kPathHeadset = 0x02, kPathSpeaker = 0x06, kPathHeadphones = 0x07 };
-    enum SoundType : uint8_t { kTypeSpeaker = 0x11, kTypeHeadset = 0x31 };
+    enum AudioPath : uint8_t {
+        kPathHeadset = 0x02,
+        kPathBluetooth = 0x04,
+        kPathSpeaker = 0x06,
+        kPathHeadphones = 0x07,
+        kPathBluetoothNoNr = 0x08,
+    };
+    enum SoundType : uint8_t {
+        kTypeSpeaker = 0x11,
+        kTypeHeadset = 0x31,
+        kTypeBluetooth = 0x41,
+    };
 
     bool Connect() {
         static constexpr char kName[] = "Multiclient";
@@ -96,33 +108,60 @@ class VoiceCall {
   public:
     // Returns nullptr when the primary card can not carry voice calls.
     static std::shared_ptr<VoiceCall> Create(std::shared_ptr<routing::DeviceInventory> inventory,
-                                             std::shared_ptr<routing::RoutingController> routing) {
+                                             std::shared_ptr<routing::RoutingController> routing,
+                                             std::shared_ptr<bluetooth::BtSco> bt_sco = nullptr) {
         ucm::UcmManager* ucm = inventory->UcmForCard(inventory->primary_card());
         if (ucm == nullptr) return nullptr;
         const auto pcm = ucm->GetValue(std::string("PlaybackPCM/") + kVoiceCallModifier);
         if (!pcm.has_value()) return nullptr;
-        return std::make_shared<VoiceCall>(std::move(inventory), std::move(routing), ucm, *pcm);
+        std::string bt_pcm =
+                ucm->GetValue(std::string("PlaybackPCM/") + bluetooth::kBtScoModifier).value_or("");
+        const bool has_bt_modifier =
+                ucm->GetValue(std::string("PlaybackPCM/") + kVoiceCallBtModifier).has_value();
+        auto call = std::make_shared<VoiceCall>(std::move(inventory), std::move(routing),
+                                                std::move(bt_sco), ucm, *pcm, std::move(bt_pcm),
+                                                has_bt_modifier);
+        if (call->bt_sco_ != nullptr) {
+            std::weak_ptr<VoiceCall> weak_call = call;
+            call->bt_sco_->SetConfigCallback([weak_call](bool wideband, bool nrec) {
+                if (auto self = weak_call.lock()) self->OnBtScoConfigChanged(wideband, nrec);
+            });
+        }
+        return call;
     }
 
     VoiceCall(std::shared_ptr<routing::DeviceInventory> inventory,
-              std::shared_ptr<routing::RoutingController> routing, ucm::UcmManager* ucm,
-              std::string pcm_name)
+              std::shared_ptr<routing::RoutingController> routing,
+              std::shared_ptr<bluetooth::BtSco> bt_sco, ucm::UcmManager* ucm, std::string pcm_name,
+              std::string bt_pcm_name, bool has_bt_modifier)
         : inventory_(std::move(inventory)),
           routing_(std::move(routing)),
+          bt_sco_(std::move(bt_sco)),
           ucm_(ucm),
-          pcm_name_(std::move(pcm_name)) {}
+          pcm_name_(std::move(pcm_name)),
+          bt_pcm_name_(std::move(bt_pcm_name)),
+          has_bt_modifier_(has_bt_modifier) {}
     ~VoiceCall() { SetInCall(false); }
 
     void SetInCall(bool in_call) {
         std::lock_guard mode_guard(mode_lock_);
         if (in_call == in_call_) return;
         if (in_call) {
+            if (bt_sco_ != nullptr) {
+                bt_sco_->SetInCall(true);
+            }
             std::lock_guard guard(lock_);
             in_call_ = true;
             wideband_ = false;
+            if (bt_sco_ != nullptr) {
+                bt_wideband_ = bt_sco_->wideband();
+                bt_nrec_ = bt_sco_->nrec_enabled();
+                if (output_ == nullptr && bt_sco_->sco_enabled()) {
+                    output_ = FindByRole(routing::DeviceRole::kBtScoHeadset);
+                }
+            }
             if (modem_.Connect()) reader_ = std::thread([this, fd = modem_.fd()] { Read(fd); });
             Route();
-            ucm_->EnableModifier(kVoiceCallModifier);
             StartLink();
             SendVolume();
             modem_.SetMute(mic_muted_);
@@ -131,12 +170,15 @@ class VoiceCall {
                 std::lock_guard guard(lock_);
                 in_call_ = false;
                 StopLink();
-                ucm_->DisableModifier(kVoiceCallModifier);
+                DisableModifier();
                 ReleaseRoute();
                 modem_.Shutdown();
             }
             if (reader_.joinable()) reader_.join();
             modem_.Close();
+            if (bt_sco_ != nullptr) {
+                bt_sco_->SetInCall(false);
+            }
         }
         LOG(INFO) << "Voice call " << (in_call ? "started" : "ended");
     }
@@ -146,10 +188,27 @@ class VoiceCall {
         const routing::Endpoint* endpoint = inventory_->FindByDevice(device);
         if (endpoint == nullptr || endpoint->card != ucm_->card_index()) endpoint = nullptr;
         if (endpoint == output_) return;
+        const bool was_bt = IsBtOutput(active_output_);
         output_ = endpoint;
         if (!in_call_) return;
-        Route();
+        const bool now_bt = IsBtOutput(output_);
+        if (was_bt != now_bt) {
+            StopLink();
+            Route();
+            StartLink();
+        } else {
+            Route();
+        }
         SendVolume();
+    }
+
+    void OnBtScoConfigChanged(bool wideband, bool nrec) {
+        std::lock_guard guard(lock_);
+        const bool nrec_changed = bt_nrec_ != nrec;
+        bt_wideband_ = wideband;
+        bt_nrec_ = nrec;
+        if (!in_call_ || !IsBtOutput(active_output_)) return;
+        if (nrec_changed) SendBtAudioPathLocked();
     }
 
     void SetVolume(float volume) {
@@ -170,14 +229,22 @@ class VoiceCall {
         if (in_call_) {
             text += std::string(" output=\"") + (active_output_ ? active_output_->name : "none") +
                     "\" input=\"" + (active_input_ ? active_input_->name : "none") +
+                    "\" modifier=\"" + active_modifier_ +
                     "\" wideband=" + std::to_string(wideband_) +
+                    " bt_wideband=" + std::to_string(bt_wideband_) +
+                    " rate=" + std::to_string(LinkRateHzLocked(IsBtOutput(active_output_))) +
                     " link=" + (downlink_ && uplink_ ? "up" : "down") +
+                    " bt_link=" + (bt_downlink_ && bt_uplink_ ? "up" : "down") +
                     " modem=" + (modem_.fd() >= 0 ? "connected" : "unreachable");
         }
         return text + " volume=" + std::to_string(volume_) + "\n";
     }
 
   private:
+    static bool IsBtOutput(const routing::Endpoint* endpoint) {
+        return endpoint != nullptr && routing::IsBtScoRole(endpoint->role);
+    }
+
     const routing::Endpoint* FindByRole(routing::DeviceRole role) const {
         for (const auto& endpoint : inventory_->endpoints()) {
             if (endpoint.role == role && endpoint.card == ucm_->card_index()) return &endpoint;
@@ -185,27 +252,71 @@ class VoiceCall {
         return nullptr;
     }
 
+    void SetModifier(const std::string& modifier) {
+        if (active_modifier_ == modifier) return;
+        DisableModifier();
+        if (!modifier.empty()) {
+            if (ucm_->EnableModifier(modifier) < 0) {
+                LOG(ERROR) << "Failed to enable call route " << modifier;
+                return;
+            }
+            active_modifier_ = modifier;
+        }
+    }
+
+    void DisableModifier() {
+        if (active_modifier_.empty()) return;
+        ucm_->DisableModifier(active_modifier_);
+        active_modifier_.clear();
+    }
+
+    unsigned int LinkRateHzLocked(bool bt) const {
+        return bt ? ::samsung::exynos4::ScoI2sRate(bt_wideband_) : (wideband_ ? 16000u : 8000u);
+    }
+
+    void SendBtAudioPathLocked() {
+        // Use the standard XMM6262 Bluetooth paths for the 8 kHz bus.
+        const auto path = bt_nrec_ ? ModemSoundClient::kPathBluetooth
+                                   : ModemSoundClient::kPathBluetoothNoNr;
+        LOG(INFO) << "Voice call BT path=" << static_cast<int>(path)
+                  << " headset_wb=" << bt_wideband_ << " I2S=" << LinkRateHzLocked(true);
+        modem_.SetPath(path);
+    }
+
+    void SendCurrentAudioPathLocked() {
+        if (IsBtOutput(active_output_)) {
+            SendBtAudioPathLocked();
+            return;
+        }
+        ModemSoundClient::AudioPath path = ModemSoundClient::kPathSpeaker;
+        if (active_output_ != nullptr && active_output_->role == routing::DeviceRole::kHeadset) {
+            path = ModemSoundClient::kPathHeadset;
+        } else if (active_output_ != nullptr &&
+                   active_output_->role == routing::DeviceRole::kHeadphones) {
+            path = ModemSoundClient::kPathHeadphones;
+        }
+        modem_.SetPath(path);
+    }
+
     void Route() {
         const routing::Endpoint* output =
                 output_ != nullptr ? output_ : FindByRole(routing::DeviceRole::kSpeaker);
+        const bool bt = IsBtOutput(output);
         const routing::Endpoint* input = nullptr;
-        if (output != nullptr && output->role == routing::DeviceRole::kHeadset) {
-            input = FindByRole(routing::DeviceRole::kHeadsetMic);
+        if (!bt) {
+            if (output != nullptr && output->role == routing::DeviceRole::kHeadset) {
+                input = FindByRole(routing::DeviceRole::kHeadsetMic);
+            }
+            if (input == nullptr) input = FindByRole(routing::DeviceRole::kMic);
         }
-        if (input == nullptr) input = FindByRole(routing::DeviceRole::kMic);
         if (output != nullptr) routing_->Acquire(*output);
         if (input != nullptr) routing_->Acquire(*input);
         ReleaseRoute();
         active_output_ = output;
         active_input_ = input;
 
-        ModemSoundClient::AudioPath path = ModemSoundClient::kPathSpeaker;
-        if (output != nullptr && output->role == routing::DeviceRole::kHeadset) {
-            path = ModemSoundClient::kPathHeadset;
-        } else if (output != nullptr && output->role == routing::DeviceRole::kHeadphones) {
-            path = ModemSoundClient::kPathHeadphones;
-        }
-        modem_.SetPath(path);
+        SetModifier((bt && has_bt_modifier_) ? kVoiceCallBtModifier : kVoiceCallModifier);
+        SendCurrentAudioPathLocked();
     }
 
     void ReleaseRoute() {
@@ -214,38 +325,66 @@ class VoiceCall {
         active_output_ = active_input_ = nullptr;
     }
 
-    void StartLink() {
+    void OpenPcmsLocked() {
+        const bool bt = IsBtOutput(active_output_);
+        const unsigned int rate = LinkRateHzLocked(bt);
         const alsa::PcmConfig config{.format = SND_PCM_FORMAT_S16_LE,
                                      .channels = 2,
-                                     .rate = wideband_ ? 16000u : 8000u,
+                                     .rate = rate,
                                      .period_frames = 1024,
                                      .buffer_frames = 2048};
-        // First, so that the codec can lock to the modem's bit clock.
-        modem_.SetClock(true);
         downlink_ = alsa::Pcm::OpenStrict(pcm_name_, SND_PCM_STREAM_PLAYBACK, config, nullptr);
         uplink_ = alsa::Pcm::OpenStrict(pcm_name_, SND_PCM_STREAM_CAPTURE, config, nullptr);
+        if (bt && !bt_pcm_name_.empty()) {
+            bt_downlink_ =
+                    alsa::Pcm::OpenStrict(bt_pcm_name_, SND_PCM_STREAM_PLAYBACK, config, nullptr);
+            bt_uplink_ =
+                    alsa::Pcm::OpenStrict(bt_pcm_name_, SND_PCM_STREAM_CAPTURE, config, nullptr);
+        }
+        if (!downlink_ || !uplink_ || (bt && (!bt_downlink_ || !bt_uplink_))) {
+            LOG(ERROR) << "Incomplete voice link at " << rate << " Hz, BT=" << bt;
+            ClosePcmsLocked();
+        }
     }
 
-    void StopLink() {
-        modem_.SetClock(false);
+    void ClosePcmsLocked() {
+        bt_downlink_.reset();
+        bt_uplink_.reset();
         downlink_.reset();
         uplink_.reset();
     }
 
+    void StartLink() {
+        modem_.SetClock(true);
+        OpenPcmsLocked();
+    }
+
+    void StopLink() {
+        modem_.SetClock(false);
+        ClosePcmsLocked();
+    }
+
     void SendVolume() {
-        const bool speaker =
-                active_output_ == nullptr || active_output_->role == routing::DeviceRole::kSpeaker;
-        modem_.SetVolume(speaker ? ModemSoundClient::kTypeSpeaker : ModemSoundClient::kTypeHeadset,
+        ModemSoundClient::SoundType type = ModemSoundClient::kTypeHeadset;
+        if (IsBtOutput(active_output_)) {
+            type = ModemSoundClient::kTypeBluetooth;
+        } else if (active_output_ == nullptr ||
+                   active_output_->role == routing::DeviceRole::kSpeaker) {
+            type = ModemSoundClient::kTypeSpeaker;
+        }
+        modem_.SetVolume(type,
                          static_cast<uint8_t>(std::lround(std::clamp(volume_, 0.0f, 1.0f) * 5)));
     }
 
     void SetWideband(bool wideband) {
         std::lock_guard guard(lock_);
         if (!in_call_ || wideband == wideband_) return;
-        LOG(INFO) << "Voice call is " << (wideband ? "wideband" : "narrowband");
-        StopLink();
+        LOG(INFO) << "Voice call cellular network is " << (wideband ? "wideband" : "narrowband");
         wideband_ = wideband;
-        StartLink();
+        if (!IsBtOutput(active_output_)) {
+            StopLink();
+            StartLink();
+        }
     }
 
     void Read(int fd) {
@@ -272,8 +411,11 @@ class VoiceCall {
 
     const std::shared_ptr<routing::DeviceInventory> inventory_;
     const std::shared_ptr<routing::RoutingController> routing_;
+    const std::shared_ptr<bluetooth::BtSco> bt_sco_;
     ucm::UcmManager* const ucm_;
     const std::string pcm_name_;
+    const std::string bt_pcm_name_;
+    const bool has_bt_modifier_;
 
     std::mutex mode_lock_;  // Serializes SetInCall(), taken before lock_.
     std::thread reader_;
@@ -281,13 +423,18 @@ class VoiceCall {
     ModemSoundClient modem_;
     bool in_call_ = false;
     bool wideband_ = false;
+    bool bt_wideband_ = false;
+    bool bt_nrec_ = true;
     bool mic_muted_ = false;
     float volume_ = 1.0f;
+    std::string active_modifier_;
     const routing::Endpoint* output_ = nullptr;  // nullptr: the speaker
     const routing::Endpoint* active_output_ = nullptr;
     const routing::Endpoint* active_input_ = nullptr;
     std::unique_ptr<alsa::Pcm> downlink_;
     std::unique_ptr<alsa::Pcm> uplink_;
+    std::unique_ptr<alsa::Pcm> bt_downlink_;
+    std::unique_ptr<alsa::Pcm> bt_uplink_;
 };
 
 class Telephony final : public BnTelephony {

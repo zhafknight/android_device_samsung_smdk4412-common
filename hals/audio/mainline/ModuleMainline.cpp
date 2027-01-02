@@ -114,7 +114,7 @@ ModuleMainline::ModuleMainline(std::unique_ptr<Configuration>&& config,
       bt_sco_(bluetooth::BtSco::Create(inventory_)),
       bluetooth_(bt_sco_ != nullptr ? ndk::SharedRefBase::make<bluetooth::Bluetooth>(bt_sco_)
                                     : nullptr),
-      voice_call_(telephony::VoiceCall::Create(inventory_, routing_)),
+      voice_call_(telephony::VoiceCall::Create(inventory_, routing_, bt_sco_)),
       telephony_(voice_call_ != nullptr
                          ? ndk::SharedRefBase::make<telephony::Telephony>(voice_call_)
                          : nullptr),
