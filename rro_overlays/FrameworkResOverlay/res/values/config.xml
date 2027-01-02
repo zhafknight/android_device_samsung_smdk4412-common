@@ -20,6 +20,7 @@
     <!-- Disable rounded corners, dialogs keep theirs for the app drawer -->
     <dimen name="config_buttonCornerRadius">0.0dip</dimen>
     <dimen name="rounded_corner_radius">0dp</dimen>
+    <dimen name="config_dialogCornerRadius">0dp</dimen>
     <dimen name="config_progressBarCornerRadius">0.0dip</dimen>
 
     <!-- The amount to scale fullscreen snapshots for Overview and snapshot starting windows. -->
