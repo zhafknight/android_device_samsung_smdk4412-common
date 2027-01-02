@@ -25,6 +25,7 @@
 #include <aidl/android/hardware/audio/core/BnTelephony.h>
 #include <android-base/file.h>
 #include <android-base/logging.h>
+#include <android-base/properties.h>
 #include <android-base/unique_fd.h>
 
 #include "alsa/AlsaPcm.h"
@@ -37,6 +38,8 @@ namespace aidl::android::hardware::audio::core::mainline::telephony {
 // UCM modifiers that connect the modem's audio interface to the codec.
 inline constexpr const char* kVoiceCallModifier = "Voice Call";
 inline constexpr const char* kVoiceCallBtModifier = "Voice Call Bluetooth";
+// Diagnostic only. SCO setup may precede both RINGTONE and IN_CALL.
+inline constexpr const char* kVoiceScoRateProp = "vendor.audio.voice.sco_rate";
 
 // Client of the radio HAL's sound control socket (OEM_FUNC_SOUND requests).
 class ModemSoundClient {
@@ -145,45 +148,63 @@ class VoiceCall {
           ucm_(ucm),
           pcm_name_(std::move(pcm_name)),
           bt_pcm_name_(std::move(bt_pcm_name)),
-          has_bt_modifier_(has_bt_modifier) {}
-    ~VoiceCall() { SetInCall(false); }
+          has_bt_modifier_(has_bt_modifier),
+          has_modem_(::samsung::exynos4::HasVoiceModem()) {
+        ::android::base::SetProperty(kVoiceScoRateProp, "");
+    }
+    ~VoiceCall() { SetAudioMode(::aidl::android::media::audio::common::AudioMode::NORMAL); }
 
-    void SetInCall(bool in_call) {
+    void SetAudioMode(::aidl::android::media::audio::common::AudioMode mode) {
+        using AudioMode = ::aidl::android::media::audio::common::AudioMode;
         std::lock_guard mode_guard(mode_lock_);
-        if (in_call == in_call_) return;
-        if (in_call) {
-            if (bt_sco_ != nullptr) {
-                bt_sco_->SetInCall(true);
-            }
-            std::lock_guard guard(lock_);
-            in_call_ = true;
-            wideband_ = false;
-            clock_synced_ = false;
-            clock_retry_pending_ = false;
-            clock_retries_ = 0;
-            clock_token_ = 0;
-            if (bt_sco_ != nullptr) {
-                bt_wideband_ = bt_sco_->wideband();
-                bt_nrec_ = bt_sco_->nrec_enabled();
-                if (output_ == nullptr && bt_sco_->sco_enabled()) {
-                    output_ = FindByRole(routing::DeviceRole::kBtScoHeadset);
+        const bool want_in_call = mode == AudioMode::IN_CALL;
+        const bool want_ringing = has_modem_ && mode == AudioMode::RINGTONE;
+
+        if (want_in_call) {
+            if (!in_call_) {
+                if (bt_sco_ != nullptr) {
+                    bt_sco_->SetInCall(true);
                 }
+                {
+                    std::lock_guard guard(lock_);
+                    ringing_ = false;
+                    in_call_ = true;
+                    wideband_ = false;
+                    clock_synced_ = false;
+                    clock_retry_pending_ = false;
+                    clock_retries_ = 0;
+                    clock_token_ = 0;
+                    if (bt_sco_ != nullptr) {
+                        bt_wideband_ = bt_sco_->wideband();
+                        bt_nrec_ = bt_sco_->nrec_enabled();
+                        if (output_ == nullptr && bt_sco_->sco_enabled()) {
+                            output_ = FindByRole(routing::DeviceRole::kBtScoHeadset);
+                        }
+                    }
+                    PublishScoRateLocked();
+                    if (modem_.Connect()) {
+                        reader_ = std::thread([this, fd = modem_.fd()] { Read(fd); });
+                        clock_worker_ = std::thread([this] { ClockWorker(); });
+                    }
+                    Route();
+                    StartLink();
+                    SendVolume();
+                    modem_.SetMute(mic_muted_);
+                }
+                LOG(INFO) << "Voice call started";
             }
-            if (modem_.Connect()) {
-                reader_ = std::thread([this, fd = modem_.fd()] { Read(fd); });
-                clock_worker_ = std::thread([this] { ClockWorker(); });
-            }
-            Route();
-            StartLink();
-            SendVolume();
-            modem_.SetMute(mic_muted_);
-        } else {
+            return;
+        }
+
+        if (in_call_) {
             {
                 std::lock_guard guard(lock_);
                 in_call_ = false;
+                ringing_ = want_ringing;
                 clock_retry_pending_ = false;
                 clock_token_ = 0;
                 clock_cv_.notify_all();
+                PublishScoRateLocked();
                 StopLink();
                 DisableModifier();
                 ReleaseRoute();
@@ -195,8 +216,22 @@ class VoiceCall {
             if (bt_sco_ != nullptr) {
                 bt_sco_->SetInCall(false);
             }
+            LOG(INFO) << "Voice call ended";
+            return;
         }
-        LOG(INFO) << "Voice call " << (in_call ? "started" : "ended");
+
+        bool changed = false;
+        {
+            std::lock_guard guard(lock_);
+            if (ringing_ != want_ringing) {
+                ringing_ = want_ringing;
+                PublishScoRateLocked();
+                changed = true;
+            }
+        }
+        if (changed) {
+            LOG(INFO) << "Voice call ringing=" << want_ringing;
+        }
     }
 
     void SetOutput(const ::aidl::android::media::audio::common::AudioDevice& device) {
@@ -211,6 +246,7 @@ class VoiceCall {
         if (was_bt != now_bt) {
             StopLink();
             Route();
+            PublishScoRateLocked();
             StartLink();
         } else {
             Route();
@@ -241,7 +277,9 @@ class VoiceCall {
 
     std::string Dump() const {
         std::lock_guard guard(lock_);
-        std::string text = "VoiceCall: pcm=" + pcm_name_ + " in_call=" + std::to_string(in_call_);
+        std::string text = "VoiceCall: pcm=" + pcm_name_ + " has_modem=" +
+                           std::to_string(has_modem_) + " ringing=" + std::to_string(ringing_) +
+                           " in_call=" + std::to_string(in_call_);
         if (in_call_) {
             text += std::string(" output=\"") + (active_output_ ? active_output_->name : "none") +
                     "\" input=\"" + (active_input_ ? active_input_->name : "none") +
@@ -289,6 +327,19 @@ class VoiceCall {
 
     unsigned int LinkRateHzLocked(bool bt) const {
         return bt ? ::samsung::exynos4::ScoI2sRate(bt_wideband_) : (wideband_ ? 16000u : 8000u);
+    }
+
+    void PublishScoRateLocked() {
+        const char* value = "";
+        if (in_call_) {
+            const bool bt = IsBtOutput(active_output_ != nullptr ? active_output_ : output_);
+            value = LinkRateHzLocked(bt) == 16000u ? "16000" : "8000";
+        } else if (ringing_) {
+            value = "8000";
+        }
+        if (!::android::base::SetProperty(kVoiceScoRateProp, value)) {
+            LOG(WARNING) << "Failed to set " << kVoiceScoRateProp << " to '" << value << "'";
+        }
     }
 
     void SendBtAudioPathLocked() {
@@ -404,6 +455,7 @@ class VoiceCall {
         if (!in_call_ || wideband == wideband_) return;
         LOG(INFO) << "Voice call cellular network is " << (wideband ? "wideband" : "narrowband");
         wideband_ = wideband;
+        PublishScoRateLocked();
         if (!IsBtOutput(active_output_)) {
             StopLink();
             StartLink();
@@ -480,13 +532,15 @@ class VoiceCall {
     const std::string pcm_name_;
     const std::string bt_pcm_name_;
     const bool has_bt_modifier_;
+    const bool has_modem_;
 
-    std::mutex mode_lock_;  // Serializes SetInCall(), taken before lock_.
+    std::mutex mode_lock_;  // Serializes SetAudioMode(), taken before lock_.
     std::thread reader_;
     std::thread clock_worker_;
     std::condition_variable clock_cv_;
     mutable std::mutex lock_;
     ModemSoundClient modem_;
+    bool ringing_ = false;
     bool in_call_ = false;
     bool wideband_ = false;
     bool bt_wideband_ = false;
@@ -531,7 +585,7 @@ class Telephony final : public BnTelephony {
             case AudioMode::RINGTONE:
             case AudioMode::IN_CALL:
             case AudioMode::IN_COMMUNICATION:
-                call_->SetInCall(in_mode == AudioMode::IN_CALL);
+                call_->SetAudioMode(in_mode);
                 return ndk::ScopedAStatus::ok();
             case AudioMode::CALL_SCREEN:
                 return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
