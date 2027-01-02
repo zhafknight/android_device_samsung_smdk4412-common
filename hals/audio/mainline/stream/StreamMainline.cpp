@@ -299,6 +299,12 @@ void StreamMainline::OpenEndpoint(const routing::Endpoint& endpoint, const alsa:
 
 bool StreamMainline::OpenPcms() {
     ClosePcms();
+    if (deps_.bt_sco != nullptr &&
+        std::any_of(active_endpoints_.begin(), active_endpoints_.end(),
+                    [](const routing::Endpoint& e) { return routing::IsBtScoRole(e.role); })) {
+        deps_.bt_sco->AcquireStream();
+        bt_sco_acquired_ = true;
+    }
     const alsa::PcmConfig config = MakePcmConfig();
     for (const routing::Endpoint& endpoint : active_endpoints_) {
         if (endpoint.IsNull()) continue;
@@ -308,6 +314,10 @@ bool StreamMainline::OpenPcms() {
     if (pcms_.empty() && deferred_endpoints_.empty()) {
         LOG(ERROR) << Tag() << __func__ << ": no PCM device could be opened for "
                    << active_endpoints_.size() << " endpoint(s)";
+        if (bt_sco_acquired_) {
+            deps_.bt_sco->ReleaseStream();
+            bt_sco_acquired_ = false;
+        }
         return false;
     }
     pcms_opened_ = true;
@@ -350,6 +360,10 @@ void StreamMainline::ClosePcms() {
     pcms_.clear();
     deferred_endpoints_.clear();
     pcms_opened_ = false;
+    if (bt_sco_acquired_) {
+        deps_.bt_sco->ReleaseStream();
+        bt_sco_acquired_ = false;
+    }
     if (arbiter_client_ != nullptr) deps_.pcm_arbiter->ReleaseAll(*arbiter_client_);
 }
 

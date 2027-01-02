@@ -15,6 +15,7 @@
 #include <core-impl/Stream.h>
 
 #include "alsa/AlsaPcm.h"
+#include "bluetooth/BtSco.h"
 #include "passthrough/PassthroughSink.h"
 #include "routing/DeviceInventory.h"
 #include "routing/Endpoint.h"
@@ -32,6 +33,8 @@ struct StreamDeps {
     std::shared_ptr<routing::PcmArbiter> pcm_arbiter;
     // Shared with the module: when set, captured audio is replaced by silence.
     std::shared_ptr<std::atomic<bool>> mic_muted;
+    // Hardware BT SCO link controller (nullptr when unsupported).
+    std::shared_ptr<bluetooth::BtSco> bt_sco;
     // Access to the channel status / ELD of HDMI heads, for passthrough.
     passthrough::HdmiControlFactory make_hdmi_control;
 };
@@ -151,6 +154,7 @@ class StreamMainline : public StreamCommonImpl {
     // OpenPcms() ran for active_endpoints_; pcms_ may still be empty when
     // every endpoint is deferred.
     bool pcms_opened_ = false;
+    bool bt_sco_acquired_ = false;
     NullDevice null_device_;
     bool null_running_ = false;
     // Highest frame position reported for an input stream, which never goes

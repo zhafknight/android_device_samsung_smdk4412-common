@@ -148,6 +148,7 @@ StreamDeps ModuleMainline::MakeStreamDeps() const {
                       .routing = routing_,
                       .pcm_arbiter = pcm_arbiter_,
                       .mic_muted = mic_muted_,
+                      .bt_sco = bt_sco_,
                       .make_hdmi_control = hdmi_control_factory_};
 }
 
