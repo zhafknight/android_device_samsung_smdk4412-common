@@ -184,6 +184,7 @@ PRODUCT_COPY_FILES += \
     $(SMDK4412_FW)/regulatory.db.p7s:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db.p7s \
     $(SMDK4412_FW)/exynos4_fimc_is_fw.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/exynos4_fimc_is_fw.bin \
     $(SMDK4412_FW)/exynos4_s5k6a3_setfile.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/exynos4_s5k6a3_setfile.bin \
+    $(SMDK4412_FW)/mobicore/07060000000000000000000000000000.tlbin:$(TARGET_COPY_OUT_VENDOR)/firmware/mobicore/07060000000000000000000000000000.tlbin \
     $(SMDK4412_FW)/s5p-mfc.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc.fw
 
 # Permissions
